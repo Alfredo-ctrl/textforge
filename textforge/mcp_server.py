@@ -1,4 +1,4 @@
-"""Minimal MCP server over stdio. No dependencies, plain JSON-RPC.
+"""MCP server over stdio. Hand-rolled JSON-RPC, no MCP SDK.
 
 Tools: clean_text, tokenize, sentences, word_freq, ngrams, keywords,
 stats, summarize, describe, slugify.
@@ -136,36 +136,36 @@ TOOLS = [
 ]
 
 
-def _text(payload):
+def _text_result(payload):
     return {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]}
 
 
-def _call(name, args):
+def _dispatch_tool(name, args):
     if name == "clean_text":
-        return _text({"text": clean_text(args["text"], lower=args.get("lower", True),
+        return _text_result({"text": clean_text(args["text"], lower=args.get("lower", True),
                                          strip_punct=args.get("strip_punct", False))})
     if name == "tokenize":
-        return _text({"tokens": tokenize(args["text"], keep_punct=args.get("keep_punct", False))})
+        return _text_result({"tokens": tokenize(args["text"], keep_punct=args.get("keep_punct", False))})
     if name == "sentences":
-        return _text({"sentences": sentences(args["text"])})
+        return _text_result({"sentences": sentences(args["text"])})
     if name == "word_freq":
         freq = word_freq(args["text"], n=args.get("n"), stopwords=args.get("stopwords", False))
-        return _text({"freq": [[w, c] for w, c in freq]})
+        return _text_result({"freq": [[w, c] for w, c in freq]})
     if name == "ngrams":
         grams = ngrams(args["text"], n=args.get("n", 2), stopwords=args.get("stopwords", False))
-        return _text({"ngrams": [[g, c] for g, c in grams]})
+        return _text_result({"ngrams": [[g, c] for g, c in grams]})
     if name == "keywords":
-        return _text({"keywords": [[w, c] for w, c in keywords(args["text"], n=args.get("n", 10))]})
+        return _text_result({"keywords": [[w, c] for w, c in keywords(args["text"], n=args.get("n", 10))]})
     if name == "stats":
-        return _text(stats(args["text"]))
+        return _text_result(stats(args["text"]))
     if name == "summarize":
-        return _text({"summary": summarize(args["text"], n=args.get("n", 3))})
+        return _text_result({"summary": summarize(args["text"], n=args.get("n", 3))})
     if name == "describe":
         out = describe(args["text"])
         out["top_keywords"] = [[w, c] for w, c in out["top_keywords"]]
-        return _text(out)
+        return _text_result(out)
     if name == "slugify":
-        return _text({"slug": slugify(args["text"])})
+        return _text_result({"slug": slugify(args["text"])})
     raise ValueError(f"unknown tool '{name}'")
 
 
@@ -195,7 +195,7 @@ def run():
             resp = {"result": {"tools": TOOLS}}
         elif method == "tools/call":
             try:
-                resp = {"result": _call(req["params"]["name"], req["params"].get("arguments", {}))}
+                resp = {"result": _dispatch_tool(req["params"]["name"], req["params"].get("arguments", {}))}
             except Exception as e:
                 resp = {"result": {"content": [{"type": "text", "text": json.dumps({"error": str(e)})}], "isError": True}}
         else:

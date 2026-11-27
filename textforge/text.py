@@ -10,8 +10,7 @@ import string
 import unicodedata
 from collections import Counter
 
-# short lists, just the usual filler words. English + Spanish, since
-# Freddy works in both.
+# short lists, just the usual filler words. English + Spanish.
 STOPWORDS_EN = {
     "a", "an", "the", "and", "or", "but", "if", "then", "else", "of", "at",
     "by", "for", "with", "about", "as", "into", "like", "through", "after",
@@ -22,7 +21,7 @@ STOPWORDS_EN = {
     "must", "i", "you", "he", "she", "it", "we", "they", "me", "him", "her",
     "us", "them", "my", "your", "his", "its", "our", "their", "this", "that",
     "these", "those", "am", "not", "no", "yes", "so", "too", "very", "just",
-    "also", "than", "then", "there", "here", "when", "where", "who", "whom",
+    "also", "than", "there", "here", "when", "where", "who", "whom",
     "which", "what", "how", "why", "all", "any", "both", "each", "few",
     "more", "most", "other", "some", "such", "only", "own", "same",
 }
@@ -36,14 +35,15 @@ STOPWORDS_ES = {
     "ese", "aquel", "aquella", "yo", "tú", "él", "ella", "nosotros",
     "vosotros", "ellos", "ellas", "me", "te", "le", "nos", "os", "les",
     "mi", "tu", "mis", "tus", "nuestro", "vuestro", "haber", "ser", "estar",
-    "tener", "hacer", "poder", "decir", "ir", "ver", "dar", "saber",
-    "querer", "llegar", "pasar", "deber", "poner", "parecer", "quedar",
-    "creer", "hablar", "llevar", "dejar", "seguir", "encontrar", "llamar",
 }
 
 STOPWORDS = STOPWORDS_EN | STOPWORDS_ES
 
+# typical adult reading speed, around 200 words per minute
+WORDS_PER_MINUTE = 200
+
 _WORD_RE = re.compile(r"\b[\w']+\b", re.UNICODE)
+_TOKEN_RE = re.compile(r"\b[\w']+\b|[^\w\s]", re.UNICODE)
 _SENT_RE = re.compile(r"(?<=[.!?])\s+")
 _WS_RE = re.compile(r"\s+")
 
@@ -69,13 +69,11 @@ def clean_text(text, lower=True, strip_punct=False, collapse_ws=True):
 
 
 def tokenize(text, keep_punct=False):
-    """Split text into word tokens. Punctuation tokens only with keep_punct."""
+    """Split text into word tokens, in order. Punctuation tokens only with keep_punct."""
     text = _check_text(text)
-    words = _WORD_RE.findall(text)
     if not keep_punct:
-        return words
-    punct = re.findall(r"[^\w\s]", text)
-    return words + punct
+        return _WORD_RE.findall(text)
+    return _TOKEN_RE.findall(text)
 
 
 def sentences(text):
@@ -139,12 +137,12 @@ def stats(text):
         "lexical_diversity": round(unique / words, 3) if words else 0,
         "avg_word_length": avg_word,
         "avg_sentence_length": avg_sent,
-        "reading_time_minutes": round(words / 200, 2),
+        "reading_time_minutes": round(words / WORDS_PER_MINUTE, 2),
     }
 
 
 def summarize(text, n=3):
-    """Extractive summary: the n sentences with the most frequent content words."""
+    """Extractive summary: the n sentences with the most frequent content words. Score is content-word frequency over the square root of length, so longer sentences get a small boost for content, not just length."""
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise ValueError("'n' has to be a whole number from 1 up")
     sents = sentences(text)
@@ -160,7 +158,6 @@ def summarize(text, n=3):
     scored = []
     for i, s in enumerate(sents):
         words = [t.lower() for t in tokenize(s)]
-        # longer sentences get a small boost for content, not just length
         score = sum(freq.get(w, 0) for w in words) / math.sqrt(max(len(words), 1))
         scored.append((score, i, s))
     top = sorted(scored, key=lambda x: (-x[0], x[1]))[:n]
@@ -168,7 +165,6 @@ def summarize(text, n=3):
 
 
 def describe(text):
-    """One dict with the stats plus the top 5 keywords."""
     text = _check_text(text)
     out = stats(text)
     out["top_keywords"] = keywords(text, n=5)

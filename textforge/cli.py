@@ -1,4 +1,4 @@
-"""textforge command line. Built for agents: JSON in, JSON out.
+"""textforge command line. JSON in, JSON out.
 
 Text comes from --text, --input (a file) or stdin, in that order.
 """
@@ -22,12 +22,12 @@ from . import (
 )
 
 
-def _fail(msg):
+def _exit_error(msg):
     print(json.dumps({"error": msg}), file=sys.stderr)
     raise SystemExit(1)
 
 
-def _ok(payload):
+def _print_result(payload):
     print(json.dumps(payload, ensure_ascii=False))
 
 
@@ -39,17 +39,11 @@ def _read_text(args):
             with open(args.input, encoding="utf-8") as f:
                 return f.read()
         except (OSError, UnicodeDecodeError) as e:
-            _fail(f"can't read '{args.input}': {e}")
+            _exit_error(f"can't read '{args.input}': {e}")
     data = sys.stdin.read()
     if not data:
-        _fail("give text with --text, --input, or pipe it in")
+        _exit_error("give text with --text, --input, or pipe it in")
     return data
-
-
-def _bool_arg(value):
-    if value is None:
-        return None
-    return value.lower() in ("1", "true", "yes", "y")
 
 
 def cmd_clean(args):
@@ -57,82 +51,82 @@ def cmd_clean(args):
         out = clean_text(_read_text(args), lower=args.lower,
                          strip_punct=args.strip_punct)
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
     if args.output:
         try:
             with open(args.output, "w", encoding="utf-8") as f:
                 f.write(out)
         except OSError as e:
-            _fail(f"can't write '{args.output}': {e}")
-    _ok({"text": out})
+            _exit_error(f"can't write '{args.output}': {e}")
+    _print_result({"text": out})
 
 
 def cmd_tokens(args):
     try:
-        _ok({"tokens": tokenize(_read_text(args), keep_punct=args.keep_punct)})
+        _print_result({"tokens": tokenize(_read_text(args), keep_punct=args.keep_punct)})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_sentences(args):
     try:
-        _ok({"sentences": sentences(_read_text(args))})
+        _print_result({"sentences": sentences(_read_text(args))})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_freq(args):
     try:
         freq = word_freq(_read_text(args), n=args.n,
-                         stopwords=_bool_arg(args.stopwords))
-        _ok({"freq": [[w, c] for w, c in freq]})
+                         stopwords=args.stopwords)
+        _print_result({"freq": [[w, c] for w, c in freq]})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_ngrams(args):
     try:
         grams = ngrams(_read_text(args), n=args.n, stopwords=args.stopwords)
-        _ok({"ngrams": [[g, c] for g, c in grams]})
+        _print_result({"ngrams": [[g, c] for g, c in grams]})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_keywords(args):
     try:
-        _ok({"keywords": [[w, c] for w, c in keywords(_read_text(args), n=args.n)]})
+        _print_result({"keywords": [[w, c] for w, c in keywords(_read_text(args), n=args.n)]})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_stats(args):
     try:
-        _ok(stats(_read_text(args)))
+        _print_result(stats(_read_text(args)))
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_summary(args):
     try:
-        _ok({"summary": summarize(_read_text(args), n=args.n)})
+        _print_result({"summary": summarize(_read_text(args), n=args.n)})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_describe(args):
     try:
         out = describe(_read_text(args))
         out["top_keywords"] = [[w, c] for w, c in out["top_keywords"]]
-        _ok(out)
+        _print_result(out)
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_slug(args):
     try:
-        _ok({"slug": slugify(_read_text(args))})
+        _print_result({"slug": slugify(_read_text(args))})
     except ValueError as e:
-        _fail(str(e))
+        _exit_error(str(e))
 
 
 def cmd_mcp(args):
@@ -148,7 +142,7 @@ def _text_args(p):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="textforge", description="Text tools for AI agents.")
+    parser = argparse.ArgumentParser(prog="textforge", description="Small text tools: clean, count, rank and summarize.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -167,7 +161,7 @@ def main(argv=None):
 
     p = _text_args(sub.add_parser("freq", help="Word counts, most common first."))
     p.add_argument("-n", type=int, help="How many words to show")
-    p.add_argument("--stopwords", choices=["true", "false"], help="Drop filler words")
+    p.add_argument("--stopwords", action="store_true", help="Drop filler words")
     p.set_defaults(func=cmd_freq)
 
     p = _text_args(sub.add_parser("ngrams", help="n-grams with counts, most common first."))
