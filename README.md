@@ -7,7 +7,7 @@ Pure stdlib, no downloads. Clean text, count words, find keywords, get n-grams, 
 ## Install
 
 ```sh
-pip install textforge
+pip install git+https://github.com/Alfredo-ctrl/textforge.git
 ```
 
 ## Use it from the terminal
