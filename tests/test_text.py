@@ -49,8 +49,8 @@ class TestTokenize(unittest.TestCase):
         self.assertEqual(tokenize("Hello, world!"), ["Hello", "world"])
 
     def test_keep_punct(self):
-        toks = tokenize("Hi!", keep_punct=True)
-        self.assertIn("!", toks)
+        self.assertEqual(tokenize("Hi, there!", keep_punct=True),
+                         ["Hi", ",", "there", "!"])
 
     def test_apostrophe(self):
         self.assertIn("don't", tokenize("I don't know"))
