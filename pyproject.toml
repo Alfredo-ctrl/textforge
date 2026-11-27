@@ -5,12 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "textforge"
 version = "0.1.0"
-description = "Text tools built for AI agents. CLI, Python API and MCP server."
+description = "Small text tools: clean, count, rank and summarize plain text."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Alfredo Ramos"}]
 requires-python = ">=3.10"
+keywords = ["text", "nlp", "cli", "mcp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Utilities",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Alfredo-ctrl/textforge"
+Repository = "https://github.com/Alfredo-ctrl/textforge"
 
 [project.scripts]
 textforge = "textforge.cli:main"

@@ -1,8 +1,8 @@
 # textforge
 
-Text tools for AI agents. No GUI, no account, no vendor lock-in: a CLI, a Python API and an MCP server that any agent can drive — Muse, Antigravity, Codex, Claude Code, or a local model.
+Tidy text, count words, find keywords and pull out summaries. Pure stdlib, no downloads.
 
-Pure stdlib, no downloads. Clean text, count words, find keywords, get n-grams, stats and extractive summaries — the prep work before any real NLP. English and Spanish stopwords included.
+English and Spanish stopwords included — handy as the prep work before any real NLP.
 
 ## Install
 
@@ -20,7 +20,7 @@ textforge clean --input notes.txt --output notes_clean.txt
 # tokens, sentences, frequencies
 textforge tokens --text "The quick brown fox"
 textforge sentences --input article.txt
-textforge freq --input article.txt -n 10 --stopwords true
+textforge freq --input article.txt -n 10 --stopwords
 textforge ngrams --input article.txt -n 2
 
 # keywords and stats
@@ -52,8 +52,22 @@ summarize("Long article text. More sentences. Even more.", n=2)
 
 ## MCP server
 
+Any MCP client can use textforge as tools:
+
 ```sh
 textforge mcp
 ```
 
-Tools: `clean_text`, `tokenize`, `sentences`, `word_freq`, `ngrams`, `keywords`, `stats`, `summarize`, `describe`, `slugify`.
+It speaks MCP over stdio and exposes `clean_text`, `tokenize`, `sentences`, `word_freq`, `ngrams`, `keywords`, `stats`, `summarize`, `describe`, `slugify`. Example client config:
+
+```json
+{
+  "mcpServers": {
+    "textforge": {"command": "textforge", "args": ["mcp"]}
+  }
+}
+```
+
+## License
+
+See [LICENSE](LICENSE).
